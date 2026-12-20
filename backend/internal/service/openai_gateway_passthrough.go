@@ -464,6 +464,9 @@ func (s *OpenAIGatewayService) forwardOpenAIPassthrough(
 				c.Data(resp.StatusCode, "application/json", probeBody)
 				return nil, fmt.Errorf("copilot sidecar rejected request: %d", resp.StatusCode)
 			}
+			if isSIWCUnsupportedCapabilityRejection(account, resp.StatusCode, probeBody) {
+				return nil, s.siwcCapabilityFailover(c, account, gjson.GetBytes(body, "model").String(), body, resp.StatusCode, resp.Header, probeBody)
+			}
 			if completeErrorBody {
 				if failure := s.observeMediaRejection(ctx, c, account, body, resp.StatusCode, resp.Header, probeBody, true); failure != nil {
 					return nil, failure

@@ -51,6 +51,11 @@ func normalizeSIWCBody(body []byte) ([]byte, error) {
 				if item["role"] == "system" {
 					item["role"] = "developer"
 				}
+				if item["type"] == "additional_tools" {
+					if _, ok := item["role"]; !ok {
+						item["role"] = "developer"
+					}
+				}
 			}
 			kept = append(kept, raw)
 		}
@@ -75,6 +80,10 @@ func normalizeSIWCBody(body []byte) ([]byte, error) {
 						return nil, infraerrors.BadRequest("OPENAI_SIWC_UNSUPPORTED_TOOL", "SIWC namespaces support function/custom tools")
 					}
 				}
+				// Upstream requires a description key on namespace tool declarations.
+				if _, ok := tool["description"]; !ok {
+					tool["description"] = ""
+				}
 				grouped = append(grouped, tool)
 			case "web_search", "web_search_preview":
 				grouped = append(grouped, tool)
@@ -93,7 +102,7 @@ func normalizeSIWCBody(body []byte) ([]byte, error) {
 				}
 			}
 			if !merged {
-				grouped = append(grouped, map[string]any{"type": "namespace", "name": "functions", "tools": local})
+				grouped = append(grouped, map[string]any{"type": "namespace", "name": "functions", "description": "Local functions", "tools": local})
 			}
 		}
 		payload["tools"] = grouped
@@ -141,6 +150,15 @@ func (s *OpenAIGatewayService) forwardSIWC(ctx context.Context, c *gin.Context, 
 	// Validate before acquiring tokens. Preserve the downstream stream preference;
 	// the shared parser converts the upstream SSE terminal response to JSON.
 	if _, err = normalizeSIWCBody(upstream); err != nil {
+		if isSIWCLocalUnsupportedCapabilityError(err) {
+			return nil, &UpstreamFailoverError{
+				Stage:             GatewayFailureStageRequestCompatibility,
+				Reason:            OpenAISIWCUnsupportedCapabilityReason,
+				Scope:             GatewayFailureScopeRequest,
+				NextAccountAction: NextAccountRetry,
+				StatusCode:        http.StatusBadRequest,
+			}
+		}
 		return nil, err
 	}
 	// Acquire before token lookup so a request-triggered SIWC refresh and the
