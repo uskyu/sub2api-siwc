@@ -2496,9 +2496,6 @@ func (s *defaultOpenAIAccountScheduler) isAccountRequestCompatibleReason(ctx con
 	if OpenAIRequireCodex(ctx) && account.IsSIWCEnabled() {
 		return false, "siwc_route_excluded"
 	}
-	if siwcCapabilityBlockedForRequest(account, req.RequestedModel, ctx) {
-		return false, "siwc_capability_cached"
-	}
 	if !accountAllowedByAPIKeyGroup(ctx, account) {
 		return false, "group_membership_changed"
 	}

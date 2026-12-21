@@ -27,7 +27,7 @@ func BuildSIWCAuthorizationURL(state, challenge, nonce, hostID, clientID, hint, 
 		"resource": {SIWCResource}, "scope": {SIWCScopes}, "state": {state}, "nonce": {nonce},
 		"ext_agent_host_id": {hostID}, "code_challenge_method": {"S256"}, "code_challenge": {challenge}}
 	if clientID == SIWCDynamicClientID {
-		q.Set("agent_name_hint", "Sub2API")
+		q.Set("agent_name_hint", "open code")
 	} else if hint != "" {
 		q.Set("id_token_hint", hint)
 	}
