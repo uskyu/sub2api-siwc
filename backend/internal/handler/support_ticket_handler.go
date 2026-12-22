@@ -19,10 +19,20 @@ import (
 // SUPPORT_TICKET_DISABLED everywhere.
 type SupportTicketHandler struct {
 	service *service.SupportTicketService
+	// aiReview is optional: without it the re-review endpoint answers 404.
+	aiReview *service.SupportTicketAIReviewService
 }
 
 func NewSupportTicketHandler(svc *service.SupportTicketService) *SupportTicketHandler {
 	return &SupportTicketHandler{service: svc}
+}
+
+// SetAIReviewService wires the AI pre-review engine used by the admin
+// re-review endpoint.
+func (h *SupportTicketHandler) SetAIReviewService(review *service.SupportTicketAIReviewService) {
+	if h != nil {
+		h.aiReview = review
+	}
 }
 
 type supportTicketReplyRequest struct {
@@ -35,6 +45,19 @@ type supportTicketReplyRequest struct {
 
 type supportTicketStatusRequest struct {
 	Status string `json:"status"`
+}
+
+type supportTicketBanRequest struct {
+	Banned bool `json:"banned"`
+}
+
+func supportTicketUserID(c *gin.Context) (int64, bool) {
+	id, err := strconv.ParseInt(c.Param("user_id"), 10, 64)
+	if err != nil || id <= 0 {
+		response.BadRequest(c, "invalid user id")
+		return 0, false
+	}
+	return id, true
 }
 
 func supportTicketCaller(c *gin.Context) (int64, bool) {
@@ -178,7 +201,8 @@ func (h *SupportTicketHandler) AdminSummary(c *gin.Context) {
 func (h *SupportTicketHandler) AdminList(c *gin.Context) {
 	page, pageSize := response.ParsePagination(c)
 	result, err := h.service.ListForAdmin(c.Request.Context(), service.SupportTicketListFilter{
-		Status: c.Query("status"), Category: c.Query("category"), Keyword: c.Query("keyword"), Page: page, PageSize: pageSize,
+		Status: c.Query("status"), Category: c.Query("category"), Keyword: c.Query("keyword"),
+		SortByUrgency: c.Query("sort") == "urgency", Page: page, PageSize: pageSize,
 	})
 	if err != nil {
 		response.ErrorFrom(c, err)
@@ -226,6 +250,53 @@ func (h *SupportTicketHandler) AdminSetStatus(c *gin.Context) {
 	}
 	detail, err := h.service.SetStatusAsAdmin(c.Request.Context(), id, req.Status)
 	supportTicketRespond(c, detail, err)
+}
+
+func (h *SupportTicketHandler) AdminGetUserBan(c *gin.Context) {
+	userID, ok := supportTicketUserID(c)
+	if !ok {
+		return
+	}
+	state, err := h.service.GetUserBanAsAdmin(c.Request.Context(), userID)
+	supportTicketRespond(c, state, err)
+}
+
+func (h *SupportTicketHandler) AdminSetUserBan(c *gin.Context) {
+	userID, ok := supportTicketUserID(c)
+	if !ok {
+		return
+	}
+	var req supportTicketBanRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "invalid request body")
+		return
+	}
+	state, err := h.service.SetUserBanAsAdmin(c.Request.Context(), userID, req.Banned)
+	supportTicketRespond(c, state, err)
+}
+
+func (h *SupportTicketHandler) AdminClearUserTempBan(c *gin.Context) {
+	userID, ok := supportTicketUserID(c)
+	if !ok {
+		return
+	}
+	state, err := h.service.ClearUserTempBanAsAdmin(c.Request.Context(), userID)
+	supportTicketRespond(c, state, err)
+}
+
+// AdminAIReview queues a fresh AI pre-review of the ticket and returns the
+// review record (status pending until the background analysis lands).
+func (h *SupportTicketHandler) AdminAIReview(c *gin.Context) {
+	id, ok := supportTicketID(c)
+	if !ok {
+		return
+	}
+	if h.aiReview == nil {
+		response.NotFound(c, "AI review is unavailable")
+		return
+	}
+	review, err := h.aiReview.ReReviewAsAdmin(c.Request.Context(), id)
+	supportTicketRespond(c, review, err)
 }
 
 func (h *SupportTicketHandler) AdminDelete(c *gin.Context) {

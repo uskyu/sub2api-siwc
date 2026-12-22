@@ -8362,6 +8362,105 @@
                 </div>
               </div>
               <div class="space-y-1">
+                <label for="support-ticket-min-age" class="input-label">{{ t('admin.settings.features.supportTickets.minAccountAgeDays') }}</label>
+                <input
+                  id="support-ticket-min-age"
+                  v-model.number="form.support_ticket_config.min_account_age_days"
+                  class="input w-40"
+                  type="number"
+                  min="0"
+                  step="1"
+                  required
+                />
+                <p class="text-xs text-gray-500 dark:text-gray-400">
+                  {{ t('admin.settings.features.supportTickets.minAccountAgeDaysHint') }}
+                </p>
+              </div>
+              <div class="space-y-1">
+                <label for="support-ticket-min-recharge" class="input-label">{{ t('admin.settings.features.supportTickets.minTotalRecharge') }}</label>
+                <input
+                  id="support-ticket-min-recharge"
+                  v-model.number="form.support_ticket_config.min_total_recharge"
+                  class="input w-40"
+                  type="number"
+                  min="0"
+                  step="any"
+                  required
+                />
+                <p class="text-xs text-gray-500 dark:text-gray-400">
+                  {{ t('admin.settings.features.supportTickets.minTotalRechargeHint') }}
+                </p>
+              </div>
+              <div class="space-y-1">
+                <label for="support-ticket-max-chars" class="input-label">{{ t('admin.settings.features.supportTickets.maxMessageChars') }}</label>
+                <input
+                  id="support-ticket-max-chars"
+                  v-model.number="form.support_ticket_config.max_message_chars"
+                  class="input w-40"
+                  type="number"
+                  min="0"
+                  step="1"
+                  required
+                />
+                <p class="text-xs text-gray-500 dark:text-gray-400">
+                  {{ t('admin.settings.features.supportTickets.maxMessageCharsHint') }}
+                </p>
+              </div>
+              <div class="space-y-1">
+                <label for="support-ticket-max-pending" class="input-label">{{ t('admin.settings.features.supportTickets.maxPendingUserMessages') }}</label>
+                <input
+                  id="support-ticket-max-pending"
+                  v-model.number="form.support_ticket_config.max_pending_user_messages"
+                  class="input w-40"
+                  type="number"
+                  min="0"
+                  step="1"
+                  required
+                />
+                <p class="text-xs text-gray-500 dark:text-gray-400">
+                  {{ t('admin.settings.features.supportTickets.maxPendingUserMessagesHint') }}
+                </p>
+              </div>
+              <div class="space-y-1">
+                <label for="support-ticket-violation-limit" class="input-label">{{ t('admin.settings.features.supportTickets.violationLimit') }}</label>
+                <input
+                  id="support-ticket-violation-limit"
+                  v-model.number="form.support_ticket_config.violation_limit"
+                  class="input w-40"
+                  type="number"
+                  min="0"
+                  step="1"
+                  required
+                />
+              </div>
+              <div class="space-y-1">
+                <label for="support-ticket-violation-window" class="input-label">{{ t('admin.settings.features.supportTickets.violationWindowHours') }}</label>
+                <input
+                  id="support-ticket-violation-window"
+                  v-model.number="form.support_ticket_config.violation_window_hours"
+                  class="input w-40"
+                  type="number"
+                  min="0"
+                  step="1"
+                  required
+                />
+              </div>
+              <div class="space-y-1">
+                <label for="support-ticket-temp-ban-hours" class="input-label">{{ t('admin.settings.features.supportTickets.tempBanHours') }}</label>
+                <input
+                  id="support-ticket-temp-ban-hours"
+                  v-model.number="form.support_ticket_config.temp_ban_hours"
+                  class="input w-40"
+                  type="number"
+                  min="0"
+                  step="1"
+                  required
+                />
+                <p class="text-xs text-gray-500 dark:text-gray-400">
+                  {{ t('admin.settings.features.supportTickets.punishmentHint') }}
+                </p>
+              </div>
+              <div class="space-y-1">
                 <label for="support-ticket-notice" class="input-label">{{ t('admin.settings.features.supportTickets.notice') }}</label>
                 <textarea
                   id="support-ticket-notice"
@@ -8374,6 +8473,45 @@
                 <p class="text-xs text-gray-500 dark:text-gray-400">
                   {{ t('admin.settings.features.supportTickets.noticeHint', { max: SUPPORT_TICKET_NOTICE_MAX }) }}
                 </p>
+              </div>
+              <div class="space-y-4 border-t border-gray-100 pt-5 dark:border-dark-700" data-testid="support-ticket-ai-review-settings">
+                <div class="flex items-center justify-between gap-4">
+                  <div>
+                    <label for="support-ticket-ai-review-enabled" class="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+                      {{ t('admin.settings.features.supportTickets.aiReview') }}
+                      <NewFeatureBadge :notice-id="NEW_FEATURE_NOTICES.supportTicketAIReview" :user-id="authStore.user?.id" />
+                    </label>
+                    <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                      {{ t('admin.settings.features.supportTickets.aiReviewHint') }}
+                    </p>
+                  </div>
+                  <Toggle id="support-ticket-ai-review-enabled" v-model="form.support_ticket_config.ai_review.enabled" />
+                </div>
+                <template v-if="form.support_ticket_config.ai_review.enabled">
+                  <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="space-y-1">
+                      <label class="input-label">{{ t('admin.settings.features.supportTickets.aiReviewGroup') }}</label>
+                      <Select
+                        v-model="form.support_ticket_config.ai_review.group_id"
+                        :options="supportTicketAIGroupOptions"
+                        :placeholder="t('admin.settings.features.supportTickets.aiReviewGroupPlaceholder')"
+                        data-testid="support-ticket-ai-group"
+                      />
+                    </div>
+                    <div class="space-y-1">
+                      <label class="input-label">{{ t('admin.settings.features.supportTickets.aiReviewModel') }}</label>
+                      <Select
+                        v-model="form.support_ticket_config.ai_review.model"
+                        :options="supportTicketAIModelOptions"
+                        :placeholder="t('admin.settings.features.supportTickets.aiReviewModelPlaceholder')"
+                        data-testid="support-ticket-ai-model"
+                      />
+                    </div>
+                  </div>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    {{ t('admin.settings.features.supportTickets.aiReviewModelHint') }}
+                  </p>
+                </template>
               </div>
             </template>
           </div>
@@ -11272,7 +11410,21 @@ const form = reactive<SettingsForm>({
   plugin_management_enabled: false,
   // Support tickets (网站工单) switch + form config
   support_ticket_enabled: false,
-  support_ticket_config: { categories: [] as string[], max_open_per_user: 5, notice: '', attachment_max_size_mb: 5, attachment_max_per_message: 4 },
+  support_ticket_config: {
+    categories: [] as string[],
+    max_open_per_user: 5,
+    notice: '',
+    min_account_age_days: 7,
+    min_total_recharge: 500,
+    max_message_chars: 10000,
+    max_pending_user_messages: 5,
+    violation_limit: 3,
+    violation_window_hours: 24,
+    temp_ban_hours: 24,
+    attachment_max_size_mb: 5,
+    attachment_max_per_message: 4,
+    ai_review: { enabled: false, group_id: 0, model: '' },
+  },
   // Affiliate (邀请返利) feature switch
   affiliate_enabled: false,
   agent_reseller_enabled: false,
@@ -12310,6 +12462,10 @@ async function loadSettings() {
         (form as Record<string, unknown>)[key] = value;
       }
     }
+    // A settings payload saved before AI review existed has no ai_review key;
+    // the wholesale assign above would drop the form default and break the
+    // ticket card bindings, so restore the default shape when it is absent.
+    form.support_ticket_config.ai_review ??= { enabled: false, group_id: 0, model: '' };
     form.smart_ops_hidden_menu_items = [...(settings.smart_ops_hidden_menu_items ?? DEFAULT_SMART_OPS_HIDDEN_MENU_ITEMS)];
     savedBalanceMergeEnabled = !!settings.balance_merge_settlement_enabled;
     balanceMergeUserIDsText.value = (settings.balance_merge_settlement_user_ids ?? []).join(", ");
@@ -12521,6 +12677,58 @@ function findNextAvailableSubscriptionGroup(
   const existing = new Set(existingGroupIDs);
   return subscriptionGroups.value.find((group) => !existing.has(group.id));
 }
+
+// Support ticket AI pre-review: groups load the first time tickets are on;
+// the model candidates follow the selected group.
+const supportTicketAIGroups = ref<AdminGroup[]>([]);
+const supportTicketAIModels = ref<string[]>([]);
+let supportTicketAIGroupsLoaded = false;
+
+const supportTicketAIGroupOptions = computed<SelectOption[]>(() =>
+  supportTicketAIGroups.value.map((group) => ({ value: group.id, label: group.name })),
+);
+const supportTicketAIModelOptions = computed<SelectOption[]>(() =>
+  supportTicketAIModels.value.map((model) => ({ value: model, label: model })),
+);
+
+async function loadSupportTicketAIGroups() {
+  if (supportTicketAIGroupsLoaded) return;
+  supportTicketAIGroupsLoaded = true;
+  try {
+    const groups = await adminAPI.groups.getAll();
+    supportTicketAIGroups.value = groups.filter((group) => group.status === "active");
+  } catch (_error: unknown) {
+    supportTicketAIGroups.value = [];
+  }
+}
+
+async function loadSupportTicketAIModels(groupId: number) {
+  if (!groupId) {
+    supportTicketAIModels.value = [];
+    return;
+  }
+  try {
+    supportTicketAIModels.value = await adminAPI.groups.getModelAllowlistCandidates(groupId);
+  } catch (_error: unknown) {
+    supportTicketAIModels.value = [];
+  }
+}
+
+watch(
+  () => form.support_ticket_enabled,
+  (enabled) => {
+    if (enabled) {
+      loadSupportTicketAIGroups();
+      loadSupportTicketAIModels(form.support_ticket_config.ai_review?.group_id ?? 0);
+    }
+  },
+);
+watch(
+  () => form.support_ticket_config.ai_review?.group_id,
+  (groupId) => {
+    loadSupportTicketAIModels(groupId);
+  },
+);
 
 function addDefaultSubscription() {
   if (subscriptionGroups.value.length === 0) return;
@@ -13159,8 +13367,20 @@ async function saveSettings() {
         categories: form.support_ticket_config.categories.map((category) => category.trim()).filter(Boolean),
         max_open_per_user: Number(form.support_ticket_config.max_open_per_user) || 5,
         notice: form.support_ticket_config.notice,
+        min_account_age_days: Math.max(0, Math.trunc(Number(form.support_ticket_config.min_account_age_days) || 0)),
+        min_total_recharge: Math.max(0, Number(form.support_ticket_config.min_total_recharge) || 0),
+        max_message_chars: Math.max(0, Math.trunc(Number(form.support_ticket_config.max_message_chars) || 0)),
+        max_pending_user_messages: Math.max(0, Math.trunc(Number(form.support_ticket_config.max_pending_user_messages) || 0)),
+        violation_limit: Math.max(0, Math.trunc(Number(form.support_ticket_config.violation_limit) || 0)),
+        violation_window_hours: Math.max(0, Math.trunc(Number(form.support_ticket_config.violation_window_hours) || 0)),
+        temp_ban_hours: Math.max(0, Math.trunc(Number(form.support_ticket_config.temp_ban_hours) || 0)),
         attachment_max_size_mb: Number(form.support_ticket_config.attachment_max_size_mb) || 5,
         attachment_max_per_message: Number(form.support_ticket_config.attachment_max_per_message) || 4,
+        ai_review: {
+          enabled: form.support_ticket_config.ai_review?.enabled ?? false,
+          group_id: Number(form.support_ticket_config.ai_review?.group_id) || 0,
+          model: (form.support_ticket_config.ai_review?.model ?? '').trim(),
+        },
       },
       // Affiliate (邀请返利) feature switch
       affiliate_enabled: form.affiliate_enabled,
