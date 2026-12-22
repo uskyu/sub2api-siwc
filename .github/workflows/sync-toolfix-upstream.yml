@@ -1,0 +1,110 @@
+name: Sync computer_call patch upstream
+
+on:
+  schedule:
+    - cron: '12,27,42,57 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync-toolfix-upstream.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: toolfix-upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'uskyu/sub2api-siwc'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout patched branch
+        uses: actions/checkout@v4
+        with:
+          ref: sync-v2.31.0-toolfix
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Merge upstream production safely
+        id: merge
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch --no-tags https://github.com/ranxi2001/sub2api.git production
+          upstream=$(git rev-parse FETCH_HEAD)
+          echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
+          if git merge-base --is-ancestor "$upstream" HEAD; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Already synchronized."
+          else
+            git merge --no-edit "$upstream" || { git merge --abort; exit 1; }
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Verify exactly the intended two-line patch
+        shell: bash
+        env:
+          UPSTREAM: ${{ steps.merge.outputs.upstream }}
+        run: |
+          set -euo pipefail
+          git diff --check "$UPSTREAM" HEAD
+          python3 - <<'PY'
+          import os, subprocess
+          from pathlib import Path
+          upstream = os.environ["UPSTREAM"]
+          path = "backend/internal/service/openai_tool_continuation.go"
+          files = subprocess.check_output(["git", "diff", "--name-only", upstream, "HEAD"], text=True).splitlines()
+          assert files in ([], [path]), f"Unexpected local changes: {files}"
+          source = subprocess.check_output(["git", "show", f"{upstream}:{path}"], text=True)
+          current = Path(path).read_text()
+          def ensure_entry(text, start, end, anchor, item):
+              i = text.index(start)
+              j = text.index(end, i)
+              block = text[i:j]
+              if item not in block:
+                  assert block.count(anchor) == 1, f"Unexpected upstream layout: {anchor!r}"
+                  block = block.replace(anchor, anchor + item)
+              return text[:i] + block + text[j:]
+          expected = ensure_entry(source, "func isCodexToolCallContextItemType(", "var codexToolCallOutputItemTypes", '\t\t"local_shell_call",\n', '\t\t"computer_call",\n')
+          expected = ensure_entry(expected, "var codexToolCallOutputItemTypes", "func isCodexToolCallOutputItemType(", '\t"custom_tool_call_output",\n', '\t"computer_call_output",\n')
+          assert current == expected, "Patch not preserved exactly; manual review required"
+          print("Verified both tool-continuation entries; no unrelated local changes.")
+          PY
+
+      - name: Build validation image
+        if: steps.merge.outputs.changed == 'true' || github.event_name != 'schedule'
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build --tag toolfix-validation:local \
+            --build-arg "VERSION=$(cat backend/cmd/server/VERSION)-toolfix" \
+            --build-arg "COMMIT=$(git rev-parse HEAD)" \
+            --build-arg "GOPROXY=https://proxy.golang.org,direct" \
+            --build-arg "GOSUMDB=sum.golang.org" \
+            --build-arg "NPM_CONFIG_REGISTRY=https://registry.npmjs.org" .
+
+      - name: Push validated update
+        if: steps.merge.outputs.changed == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push origin HEAD:refs/heads/sync-v2.31.0-toolfix
+
+      - name: Report failure
+        if: failure()
+        shell: bash
+        run: |
+          echo "### Toolfix upstream sync failed" >> "$GITHUB_STEP_SUMMARY"
+          echo "Review the failing step. No unvalidated update is intentionally pushed." >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::Toolfix sync failed; see the failing step."
