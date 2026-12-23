@@ -4,6 +4,7 @@
  * browser; use a new ID to announce the feature again in a later release.
  */
 export const NEW_FEATURE_NOTICES = {
+  emailCodeProtection: 'email-code-abuse-protection-v1',
   betaPolicyAllowlists: 'anthropic-beta-policy-allowlists-v1',
   groupPublishedModels: 'group-published-models-control-v1',
   fundsLedger: 'channel-funds-ledger-20261221',
@@ -140,6 +141,7 @@ export const NEW_FEATURE_NOTICES = {
   openaiAPIKeyFallback: 'openai-apikey-fallback-initial-announcement',
   dashboardAccountConcurrency: 'dashboard-account-concurrency-initial-announcement',
   ciallo: 'account-quality-ciallo-v1',
+  strictQualityPatrol: 'strict-quality-patrol-v1',
   qualityRetestRest: 'quality-retest-rest-initial-announcement',
   qualityOAuth401Cleanup: 'quality-oauth-401-cleanup-initial-announcement',
   keyRisk: 'key-risk-notices-acknowledgement-initial-announcement',
