@@ -105,6 +105,12 @@
                 />
                 <NewFeatureBadge
                   v-if="tab.key === 'gateway'"
+                  :notice-id="NEW_FEATURE_NOTICES.openaiWebSocketIngress"
+                  :user-id="authStore.user?.id"
+                  class="settings-tab-badge"
+                />
+                <NewFeatureBadge
+                  v-if="tab.key === 'gateway'"
                   :notice-id="NEW_FEATURE_NOTICES.deepSeekSearch"
                   :user-id="authStore.user?.id"
                   class="settings-tab-badge"
@@ -677,6 +683,19 @@
               <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ t('accountPerformance.settings.description') }}</p>
             </div>
             <AccountPerformanceSettings />
+          </div>
+
+          <div id="openai-websocket-ingress" class="card">
+            <div class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
+              <h2 id="settings-section-openai-websocket-ingress" tabindex="-1" class="flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-white">
+                {{ t("admin.settings.openaiWebSocketIngress.title") }}
+                <NewFeatureBadge :notice-id="NEW_FEATURE_NOTICES.openaiWebSocketIngress" :user-id="authStore.user?.id" />
+              </h2>
+              <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                {{ t("admin.settings.openaiWebSocketIngress.description") }}
+              </p>
+            </div>
+            <OpenAIWebSocketIngressSettings />
           </div>
 
           <!-- OpenAI Response Header Timeout -->
@@ -2466,6 +2485,30 @@
                             )
                           : t("admin.settings.turnstile.secretKeyHint")
                       }}
+                    </p>
+                  </div>
+                  <div>
+                    <label
+                      class="mb-2 flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300"
+                    >
+                      {{ t("admin.settings.turnstile.loginExemptThreshold") }}
+                      <NewFeatureBadge
+                        :notice-id="
+                          NEW_FEATURE_NOTICES.turnstileLoginRechargeExemption
+                        "
+                        :user-id="authStore.user?.id"
+                      />
+                    </label>
+                    <input
+                      v-model.number="form.turnstile_login_exempt_threshold"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      class="input text-sm"
+                      data-testid="turnstile-login-exempt-threshold"
+                    />
+                    <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                      {{ t("admin.settings.turnstile.loginExemptThresholdHint") }}
                     </p>
                   </div>
                 </div>
@@ -10365,6 +10408,7 @@ import { useAdminSettingsStore } from "@/stores/adminSettings";
 import GroupQualityRoutingSettings from "@/components/admin/GroupQualityRoutingSettings.vue";
 import SmartOpsSidebarSettings from "@/components/settings/SmartOpsSidebarSettings.vue";
 import ErrorRequestSettings from '@/components/settings/ErrorRequestSettings.vue';
+import OpenAIWebSocketIngressSettings from '@/components/settings/OpenAIWebSocketIngressSettings.vue';
 import NewFeatureBadge from "@/components/common/NewFeatureBadge.vue";
 import BetaAllowlistPicker from "@/components/admin/settings/BetaAllowlistPicker.vue";
 import GroupSelector from "@/components/common/GroupSelector.vue";
@@ -11254,6 +11298,7 @@ const form = reactive<SettingsForm>({
   turnstile_site_key: "",
   turnstile_secret_key: "",
   turnstile_secret_key_configured: false,
+  turnstile_login_exempt_threshold: 100,
   tencent_captcha_enabled: false,
   tencent_captcha_app_id: "",
   tencent_captcha_app_secret_key: "",
@@ -13141,6 +13186,7 @@ async function saveSettings() {
       turnstile_enabled: form.turnstile_enabled,
       turnstile_site_key: form.turnstile_site_key,
       turnstile_secret_key: form.turnstile_secret_key || undefined,
+      turnstile_login_exempt_threshold: form.turnstile_login_exempt_threshold,
       tencent_captcha_enabled: form.tencent_captcha_enabled,
       tencent_captcha_app_id: form.tencent_captcha_app_id,
       tencent_captcha_app_secret_key:

@@ -373,7 +373,9 @@ export default {
         siteKeyHint: 'Get this from your Cloudflare Dashboard',
         cloudflareDashboard: 'Cloudflare Dashboard',
         secretKeyHint: 'Server-side verification key (keep this secret)',
-        secretKeyConfiguredHint: 'Secret key configured. Leave empty to keep the current value.'
+        secretKeyConfiguredHint: 'Secret key configured. Leave empty to keep the current value.',
+        loginExemptThreshold: 'Login Recharge Exemption Threshold',
+        loginExemptThresholdHint: 'Accounts whose lifetime recharge exceeds this amount skip Turnstile verification at login (so users whose networks cannot load the Cloudflare challenge are not locked out). Set to 0 to disable the exemption.'
       },
       captcha: {
         title: 'CAPTCHA',
@@ -1095,12 +1097,13 @@ export default {
         ratesHint: 'Choose a channel or manual lock per crypto/fiat pair. Changes apply to new orders; existing orders retain their rate.',
         rateChannel: 'Exchange rate channel',
         binanceC2C: 'Binance C2C',
+        c2cDual: 'C2C Dual (OKX + Binance)',
         lockedRate: 'Manual rate lock',
         lockedRateHint: 'The saved rate survives synchronization and restarts. No adjustment is added to a locked rate.',
-        c2cDirection: 'Binance C2C quote direction',
+        c2cDirection: 'C2C quote direction',
         c2cSell: 'Sell crypto (receive fiat)',
         c2cBuy: 'Buy crypto (pay fiat)',
-        c2cHint: 'Uses a Binance C2C reference quote, not a USD FX quote. Save, then synchronize. Unsupported pairs, regional restrictions and quote failures are reported without switching channels.',
+        c2cHint: 'Uses a C2C reference quote, not a USD FX quote. Save, then synchronize. Unsupported pairs, regional restrictions and quote failures are reported without switching channels.',
         rateAdjustment: 'Fixed rate adjustment',
         rateAdjustmentHint: 'Add or subtract a fixed amount from the channel quote, not a percentage. For example, 6.65 + (-0.05) = 6.60. The result must be positive.',
         savedRate: 'Saved rate configuration',
@@ -1428,6 +1431,29 @@ export default {
         saved: 'OpenAI response header timeout settings saved',
         saveFailed: 'Failed to save OpenAI response header timeout settings',
         loadFailed: 'Could not load the saved timeout. Reload before editing.'
+      },
+      openaiWebSocketIngress: {
+        title: 'OpenAI WebSocket ingress routing',
+        description: 'Control Responses WebSocket ingress handshakes and bridge to HTTP when availability changes.',
+        modes: {
+          auto: {
+            title: 'Adaptive lossless routing (recommended)',
+            description: 'Choose handshake behavior from group account capability. When no WebSocket account is available, guide the client to HTTP before the handshake. Mixed pools and upstream handshake refusals bridge to HTTP and record cooldown automatically.'
+          },
+          enabled: {
+            title: 'Always allow WebSocket ingress',
+            description: 'Always accept Responses WebSocket upgrade handshakes. Mixed pools and upstream handshake refusals still bridge back to HTTP automatically.'
+          },
+          disabled: {
+            title: 'Disable WebSocket ingress',
+            description: 'Return HTTP 426 before the 101 handshake and guide compatible clients to HTTP POST /v1/responses. Existing connections and regular HTTP requests are unaffected.'
+          }
+        },
+        saved: 'OpenAI WebSocket ingress settings saved',
+        loadFailed: 'Could not load OpenAI WebSocket ingress settings. Try again.',
+        saveFailed: 'Failed to save OpenAI WebSocket ingress settings.',
+        verifyFailed: 'Could not verify the saved OpenAI WebSocket ingress settings.',
+        mismatch: 'The server read-back value does not match the submitted value. Check the backend configuration.'
       },
       rectifier: {
         title: 'Request Rectifier',
